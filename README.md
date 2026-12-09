@@ -1,4 +1,4 @@
-# (Nome do jogo) — RPG por turnos 2D em Pygame
+# Vespera: Astrum Express - RPG por turnos 2D em Pygame
 
 > **Documento de design e contexto do projeto.** Foi escrito para ser lido por qualquer IA (ou pessoa) que entre no projeto sem ter visto as conversas anteriores. **Nenhum código foi escrito ainda.** Tudo aqui é design acordado com o autor.
 
