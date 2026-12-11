@@ -475,8 +475,11 @@ class TelaConfiguracoes:
         if self.fechando or self.finalizada:
             return
 
+        self.dropdown_aberto = None
+        self.dropdown_alvo = 0
+        self.slider_arrastando = None
         self.fechando = True
-        self.tempo_animacao = 0
+        self.tempo_animacao = 0.0
 
         self._salvar_configuracoes()
 
@@ -791,9 +794,12 @@ class TelaConfiguracoes:
             )
 
             if progresso >= 1:
+                self.opacidade = 0
+                self.fechando = False
+                self.aberta = False
                 self.finalizada = True
 
-                if self.ao_fechar:
+                if callable(self.ao_fechar):
                     self.ao_fechar()
 
             return

@@ -1,4 +1,3 @@
-
 # UI/tela_loading.py
 # Cena principal de carregamento do VESPERA: Astrum Express.
 
@@ -1006,11 +1005,8 @@ class TelaLoading:
         self.tempo += dt
         self.relogio_interno += dt
 
-        # O carregador continua trabalhando mesmo se outro painel
-        # estiver aberto sobre esta cena.
-        if self.carregador and not self.carregador.concluido:
-            self.carregador.atualizar(dt)
-
+        # O carregador é atualizado pelo gerenciador principal (main.py),
+        # evitando avançar duas vezes no mesmo quadro.
         alvo = 1.0
 
         if self.carregador:

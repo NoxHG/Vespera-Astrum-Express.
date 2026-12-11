@@ -356,6 +356,7 @@ class JanelaVersao:
         if self.fechando or self.finalizada:
             return
 
+        self.arrastando_barra = False
         self.fechando = True
         self.tempo_animacao = 0.0
 
@@ -465,9 +466,12 @@ class JanelaVersao:
             )
 
             if progresso >= 1:
+                self.opacidade = 0
+                self.fechando = False
+                self.aberta = False
                 self.finalizada = True
 
-                if self.ao_fechar:
+                if callable(self.ao_fechar):
                     self.ao_fechar()
 
             return

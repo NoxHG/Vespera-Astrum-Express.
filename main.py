@@ -1,4 +1,3 @@
-
 # main.py
 
 import os
@@ -55,7 +54,6 @@ CAMINHO_MUSICA = os.path.join(
 
 def obter_valor(configuracoes, chave, padrao=None):
     """Lê uma configuração sem assumir um formato específico."""
-
     for atributo in ("valores", "dados", "configuracoes"):
         dados = getattr(configuracoes, atributo, None)
 
@@ -70,7 +68,6 @@ def obter_valor(configuracoes, chave, padrao=None):
 
 def salvar_configuracoes(configuracoes):
     """Tenta salvar as configurações sem interromper o jogo."""
-
     try:
         if hasattr(configuracoes, "salvar"):
             configuracoes.salvar()
@@ -80,7 +77,6 @@ def salvar_configuracoes(configuracoes):
 
 def carregar_configuracoes():
     """Cria ou carrega as configurações."""
-
     try:
         configuracoes = Configuracoes()
 
@@ -102,21 +98,13 @@ def carregar_configuracoes():
 
 
 def obter_classe(modulo, nomes):
-    """
-    Procura uma classe dentro de um módulo.
-
-    Isso permite que o main.py aceite alguns nomes alternativos
-    para as classes dos arquivos anteriores.
-    """
-
+    """Procura uma classe dentro de um módulo."""
     for nome in nomes:
         classe = getattr(modulo, nome, None)
 
         if inspect.isclass(classe):
             return classe
 
-    # Alternativa: procura uma classe que tenha os métodos
-    # esperados de uma tela.
     for nome in dir(modulo):
         objeto = getattr(modulo, nome)
 
@@ -137,17 +125,12 @@ def obter_classe(modulo, nomes):
 
 
 def criar_instancia_compativel(classe, argumentos):
-    """
-    Cria uma instância passando apenas os argumentos
-    aceitos pelo construtor.
-    """
-
+    """Cria uma instância passando apenas os argumentos aceitos pelo construtor."""
     if classe is None:
         return None
 
     try:
         assinatura = inspect.signature(classe.__init__)
-
         parametros = assinatura.parameters
 
         argumentos_validos = {
@@ -173,7 +156,6 @@ def criar_instancia_compativel(classe, argumentos):
 
 def chamar_metodo(objeto, nomes, *argumentos):
     """Executa o primeiro método existente da lista."""
-
     if objeto is None:
         return None
 
@@ -195,7 +177,6 @@ def chamar_metodo(objeto, nomes, *argumentos):
 
 def ler_estado(objeto, nomes, padrao=False):
     """Lê o primeiro atributo existente."""
-
     if objeto is None:
         return padrao
 
@@ -216,33 +197,24 @@ class Jogo:
         pygame.init()
 
         self.executando = True
-
         self.clock = pygame.time.Clock()
-
         self.configuracoes = carregar_configuracoes()
 
         self.tela_cheia = True
-
         self.tela = pygame.display.set_mode(
-                (0, 0),
-                pygame.FULLSCREEN
-            )
-
-        self.tamanho_monitor = self.tela.get_size()
-
+            (0, 0),
+            pygame.FULLSCREEN
+        )
         self.tamanho_monitor = self.tela.get_size()
         self.tela_cheia = True
 
         pygame.display.set_caption("VESPERA: Astrum Express")
 
-        # Superfície fixa para preservar o layout.
         self.superficie_design = pygame.Surface(
             (LARGURA_DESIGN, ALTURA_DESIGN)
         )
 
-        # Superfície intermediária que muda com a resolução.
         self.superficie_render = None
-
         self._atualizar_resolucao_interna()
 
         self.fonte_titulo = pygame.font.SysFont(
@@ -256,7 +228,6 @@ class Jogo:
             22
         )
 
-        # Estados do fluxo.
         self.estado = "loading"
 
         self.splash = None
@@ -270,9 +241,7 @@ class Jogo:
         self.estrelas_warp = []
 
         self._criar_estrelas_warp()
-
         self._iniciar_musica()
-
         self._iniciar_carregamento()
 
     # ========================================================
@@ -310,13 +279,6 @@ class Jogo:
     # ========================================================
 
     def _iniciar_musica(self):
-        """
-        A música é opcional.
-
-        Se o arquivo não existir ou o mixer falhar,
-        o jogo continua normalmente.
-        """
-
         if not os.path.isfile(CAMINHO_MUSICA):
             return
 
@@ -366,14 +328,14 @@ class Jogo:
             modulo = importlib.import_module("core.carregador")
 
             classe = obter_classe(
-            modulo,
-            (
-                "CarregadorIncremental",
-                "Carregador",
-                "CarregadorInicial",
-                "GerenciadorCarregamento",
+                modulo,
+                (
+                    "CarregadorIncremental",
+                    "Carregador",
+                    "CarregadorInicial",
+                    "GerenciadorCarregamento",
+                )
             )
-        )
 
             self.carregador = criar_instancia_compativel(
                 classe,
@@ -417,6 +379,9 @@ class Jogo:
                 {
                     "carregador": self.carregador,
                     "configuracoes": self.configuracoes,
+                    "ao_abrir_configuracoes": self.abrir_configuracoes,
+                    "ao_abrir_versao": self.abrir_versao,
+                    "ao_continuar": self.iniciar_transicao,
                 }
             )
 
@@ -427,8 +392,6 @@ class Jogo:
             print("[Main] Erro na tela de loading:", erro)
 
     def _conectar_callbacks_loading(self):
-        """Conecta os ícones da tela de loading ao main.py."""
-
         callbacks = {
             "ao_abrir_configuracoes": self.abrir_configuracoes,
             "abrir_configuracoes": self.abrir_configuracoes,
@@ -449,6 +412,9 @@ class Jogo:
                 pass
 
     def _carregamento_concluido(self):
+        if self.tela_loading is not None and hasattr(self.tela_loading, "concluido"):
+            return bool(self.tela_loading.concluido)
+
         if self.carregador is None:
             return True
 
@@ -466,51 +432,6 @@ class Jogo:
                 False
             )
         )
-
-    def _atualizar_loading(self, dt, eventos):
-        if self.carregador is not None:
-            chamar_metodo(
-                self.carregador,
-                ("atualizar", "update"),
-                dt
-            )
-
-        if self.tela_loading is not None:
-            eventos_design = self._converter_eventos_para_design(eventos)
-
-            chamar_metodo(
-                self.tela_loading,
-                ("tratar_eventos",),
-                eventos_design
-            )
-
-            chamar_metodo(
-                self.tela_loading,
-                ("atualizar",),
-                dt
-            )
-
-        # Verifica se a própria tela recebeu o pedido
-        # de continuar.
-        solicitou = ler_estado(
-            self.tela_loading,
-            (
-                "continuar_solicitado",
-                "solicitou_continuar",
-                "continuar",
-            ),
-            False
-        )
-
-        if solicitou and self._carregamento_concluido():
-            self.iniciar_transicao()
-
-        # Alternativa para telas sem callback de continuar.
-        if self._carregamento_concluido():
-            for evento in eventos:
-                if evento.type == pygame.KEYDOWN:
-                    if evento.key == pygame.K_x:
-                        self.iniciar_transicao()
 
     def _desenhar_loading(self):
         if self.tela_loading is not None:
@@ -540,14 +461,11 @@ class Jogo:
     # ========================================================
 
     def _capturar_fundo(self):
-        """
-        Captura o quadro atual.
-
-        A captura fica congelada enquanto o painel está aberto.
-        """
-
         try:
-            fundo = self.superficie_design.copy()
+            if self.tela_loading is not None and hasattr(self.tela_loading, "capturar_fundo"):
+                fundo = self.tela_loading.capturar_fundo()
+            else:
+                fundo = self.superficie_design.copy()
 
             from UI.widgets import criar_blur
 
@@ -593,10 +511,12 @@ class Jogo:
             return
 
         fundo = self._capturar_fundo()
+        dados_save = getattr(self.carregador, "save", None)
 
         self.tela_configuracoes = TelaConfiguracoes(
             configuracoes=self.configuracoes,
             fundo=fundo,
+            dados_save=dados_save,
             ao_fechar=self._ao_fechar_configuracoes,
         )
 
@@ -604,7 +524,6 @@ class Jogo:
         self.tela_configuracoes = None
 
         salvar_configuracoes(self.configuracoes)
-
         self._atualizar_resolucao_interna()
 
         try:
@@ -684,7 +603,6 @@ class Jogo:
 
         self.superficie_design.fill((10, 13, 30))
 
-        # Estrelas se alongam para simular o salto.
         for estrela in self.estrelas_warp:
             comprimento = (
                 estrela["comprimento"]
@@ -702,7 +620,6 @@ class Jogo:
                 2
             )
 
-        # Fade final.
         if progresso > 0.65:
             fade = (
                 (progresso - 0.65) / 0.35
@@ -770,31 +687,17 @@ class Jogo:
 
     def tratar_eventos(self, eventos):
         for evento in eventos:
-
             if evento.type == pygame.QUIT:
                 self.encerrar()
+                return
 
-            if evento.type == pygame.KEYDOWN:
+            if evento.type == pygame.KEYDOWN and evento.key == pygame.K_F11:
+                self.alternar_tela_cheia()
 
-                if evento.key == pygame.K_F11:
-                    self.alternar_tela_cheia()
-
-                if (
-                    evento.key == pygame.K_ESCAPE
-                    and MODO_DESENVOLVEDOR
-                    and self.tela_configuracoes is None
-                    and self.janela_versao is None
-                    and self.estado in (
-                        "loading",
-                        "segunda_loading",
-                    )
-                ):
-                    self.encerrar()
-
-        # Converte as posições do mouse para o espaço 1920x1080.
         eventos_interface = self._converter_eventos_para_design(eventos)
 
-        # Painéis recebem os eventos convertidos.
+        # Painéis modais recebem os eventos com prioridade e impedem
+        # que ESC encerre o aplicativo antes de fechar o painel.
         if self.tela_configuracoes is not None:
             self.tela_configuracoes.tratar_eventos(eventos_interface)
             return
@@ -803,12 +706,22 @@ class Jogo:
             self.janela_versao.tratar_eventos(eventos_interface)
             return
 
+        for evento in eventos:
+            if (
+                evento.type == pygame.KEYDOWN
+                and evento.key == pygame.K_ESCAPE
+                and MODO_DESENVOLVEDOR
+                and self.estado in ("loading", "segunda_loading")
+            ):
+                self.encerrar()
+                return
+
         if self.estado == "loading" and self.tela_loading is not None:
             chamar_metodo(
                 self.tela_loading,
                 ("tratar_eventos",),
                 eventos_interface
-    )
+            )
 
     # ========================================================
     # TELA CHEIA
@@ -833,11 +746,18 @@ class Jogo:
     # ========================================================
 
     def atualizar(self, dt):
+        # Avança o carregador uma única vez por quadro.
+        if self.carregador is not None and not self._carregamento_concluido():
+            chamar_metodo(
+                self.carregador,
+                ("atualizar", "update"),
+                dt
+            )
 
         if self.tela_configuracoes is not None:
             self.tela_configuracoes.atualizar(dt)
 
-            if self.tela_configuracoes.finalizada:
+            if self.tela_configuracoes is not None and self.tela_configuracoes.finalizada:
                 self._ao_fechar_configuracoes()
 
             return
@@ -845,14 +765,11 @@ class Jogo:
         if self.janela_versao is not None:
             self.janela_versao.atualizar(dt)
 
-            if self.janela_versao.finalizada:
+            if self.janela_versao is not None and self.janela_versao.finalizada:
                 self._ao_fechar_versao()
 
             return
 
-        if self.estado == "transicao":
-            self._atualizar_transicao(dt)
-            
         if self.estado == "loading":
             if self.tela_loading is not None:
                 chamar_metodo(
@@ -860,6 +777,9 @@ class Jogo:
                     ("atualizar",),
                     dt
                 )
+
+        elif self.estado == "transicao":
+            self._atualizar_transicao(dt)
 
     # ========================================================
     # DESENHO
@@ -875,7 +795,6 @@ class Jogo:
         elif self.estado == "segunda_loading":
             self._desenhar_segunda_loading()
 
-        # Desenha os painéis sobre o loading congelado.
         if self.tela_configuracoes is not None:
             self.tela_configuracoes.desenhar(
                 self.superficie_design
@@ -886,7 +805,6 @@ class Jogo:
                 self.superficie_design
             )
 
-        # Redimensionamento proporcional para caber na tela.
         largura_tela, altura_tela = self.tela.get_size()
 
         escala = min(
@@ -920,7 +838,6 @@ class Jogo:
 
     def encerrar(self):
         salvar_configuracoes(self.configuracoes)
-
         self.executando = False
 
     # ========================================================
@@ -928,15 +845,9 @@ class Jogo:
     # ========================================================
 
     def executar(self):
-
         while self.executando:
-
             fps = self._obter_fps()
-
-            # clock.tick limita o FPS e fornece o tempo
-            # entre quadros em milissegundos.
             dt = self.clock.tick(fps) / 1000.0
-
             eventos = pygame.event.get()
 
             self.tratar_eventos(eventos)
@@ -945,13 +856,10 @@ class Jogo:
                 break
 
             self.atualizar(dt)
-
             self.desenhar()
-            
-        
+
     def _restaurar_janela_principal(self):
         """Restaura a janela principal depois do splash."""
-
         if not pygame.display.get_init():
             pygame.display.init()
 
@@ -961,9 +869,8 @@ class Jogo:
         )
 
         pygame.display.set_caption(NOME_JOGO)
-
         self._atualizar_resolucao_interna()
-        
+
     def _converter_eventos_para_design(self, eventos):
         largura_tela, altura_tela = self.tela.get_size()
 
@@ -987,7 +894,6 @@ class Jogo:
                 pygame.MOUSEMOTION
             ):
                 dados = evento.dict.copy()
-
                 x, y = evento.pos
 
                 dados["pos"] = (

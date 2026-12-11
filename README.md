@@ -1,6 +1,6 @@
 # VESPERA: Astrum Express — RPG por turnos 2D em Pygame
 
-> **Documento de design e contexto do projeto (v0.2).** Foi escrito para ser lido por qualquer IA (ou pessoa) que entre no projeto sem ter visto as conversas anteriores. **O repositório já existe, mas os `.py` (`personagem.py`, `combate.py`, `inventario.py`, `menu.py`) estão vazios: foram criados só para o GitHub aceitar as pastas.** Tudo aqui é design acordado com o autor.
+> **Documento de design e contexto do projeto (v0.4).** Foi escrito para ser lido por qualquer IA (ou pessoa) que entre no projeto sem ter visto as conversas anteriores. **O repositório já existe, mas os `.py` (`personagem.py`, `combate.py`, `inventario.py`, `menu.py`) estão vazios: foram criados só para o GitHub aceitar as pastas.** Tudo aqui é design acordado com o autor.
 
 ---
 
@@ -15,6 +15,18 @@
 7. Regras marcadas com ⚠️ são **interpretações não confirmadas** ou pontos **em aberto** (ver seção 17). Não trate como definitivas; pergunte ao autor.
 8. Não copie nomes, personagens, textos ou arte de Honkai: Star Rail. Só as **mecânicas** são inspiradas nele. Personagens, mundo e arte são originais.
 9. Quando terminar uma etapa, **atualize este README** (seção 18, changelog).
+
+### 0.1 Fluxo de trabalho entre IAs
+
+| IA | Papel |
+|---|---|
+| **Claude** | Planejamento, organização do design, manutenção deste README e escrita dos **prompts** para o ChatGPT. **Não escreve código do jogo.** |
+| **ChatGPT** | Escreve **a maior parte do código**, a partir dos prompts preparados pelo Claude. |
+| **Gemini** | Criação de **nomes** para tudo no jogo (personagens, inimigos, itens, lugares, habilidades, elementos etc.). |
+| **Outras (ex.: Codex)** | Ferramentas pontuais (ex.: conceitos de UI no Figma). O autor revisa tudo. |
+
+- O **autor decide tudo**. Este README é a **fonte da verdade**: se a saída de qualquer IA contrariar o README, o README vence. Em dúvida, pergunte ao autor.
+- Nomes provisórios (ex.: os 7 elementos, que ainda são os do HSR) serão trocados pelos do Gemini. Guarde-os em **constantes/dicionários**, nunca espalhados pelo código.
 
 ---
 
@@ -46,6 +58,9 @@
 | Poeira Estelar | Moeda premium (160 = 1 nefosfera) |
 | Astaroth | Deusa gigante do Salto, primeira entidade que o jogador encontra |
 | Caminho | Classe/arquétipo do personagem (ex.: Destruição) |
+| Astra Transit | Nome **provisório** do trem do jogo (conceito de arte anexado pelo autor; pode ser trocado pelo Gemini) |
+| Especialidade | A "perícia" do personagem (gasta 1 ponto de perícia) |
+| Ataque base | Ataque comum (recupera 1 ponto de perícia) |
 | Jackpot | Sistema de "upgrade surpresa" de raridade no Salto (regras a definir) |
 
 ---
@@ -64,14 +79,69 @@ Antes do combate, deve existir o menu inicial/loading e a exploração.
 
 ## 3. Tela de loading (`main.py`)
 
-- `main.py` abre uma **janela só com a tela de loading**: barra de progresso que sobe conforme o jogo carrega, e **animação no fundo** (como o HSR).
-- Funciona como a "compilação de shaders" do HSR, mas **carregando os módulos/arquivos do jogo** por baixo da barra: inventário, combate, mapa, cenários, personagens, bibliotecas etc.
-- Quando tudo carrega, o jogo inicia.
-- **Ícones no canto superior direito, em coluna (3):**
-  1. Informações da versão
-  2. Configurações
-  3. Símbolo do GitHub (abre o repositório do jogo)
-- **Configurações:** inclui o **nível gráfico** (efeitos, partículas, iluminação/sombra). Iluminação e sombra seriam feitas com **sprites diferentes**, dando mais peso. ⚠️ Detalhes a decidir depois.
+### 3.1 Fluxo de abertura
+1. **Splash:** janela **transparente e sem bordas** com a **logo/foto da empresa** do autor (fade in, exibe, fade out; clique pula).
+   - ⚠️ Janela transparente em Pygame exige truque do SO (Windows: `ctypes` + chave de cor). Plano B: janela sem borda com fundo escuro.
+2. O jogo abre em **tela cheia** na **tela de loading**.
+3. Quando tudo carrega: aparece **"Clique para continuar"** (ou **"Aperte X para continuar"** se houver controle conectado).
+4. **Animação de transição** (placeholder) → **segunda tela de loading** "exatamente como no HSR". ⚠️ Design da segunda tela **ainda não definido** (só um stub por enquanto).
+
+### 3.2 Visual da tela de loading
+- **Muito parecida com a do HSR**, mas com o **trem do autor** (conceito **"Astra Transit"**): trem de ficção científica **branco-creme com faixa azul-marinho e filetes dourados**, **rosa dos ventos** como emblema, janelas com luz quente e **trilha de brilhos dourados**.
+- Mostra o **trem de lado** (sprite próprio depois; placeholder por enquanto), à frente do **cosmos**: nebulosas, planeta grande, **estrelas que piscam** de vez em quando e estrelas cadentes, "toda a majestade dos fenômenos do espaço".
+- **Paleta (aprox.):** creme `#EADFCB`, dourado fosco `#B8956A`, cinza-lilás `#8E8A9E`, azul-marinho `#1F2A4A`, azul-noite `#0E1330`, roxo de nebulosa `#3A2E6B`, luz quente `#FFC98A`.
+- **Barra de loading:** na parte de baixo, **fina, como a do HSR, nas mesmas cores**.
+  - **Texto à esquerda, acima da barra:** fase atual (ex.: "Carregando personagens"). Fases possíveis: Save, Configurações, Sprites, Interface, Personagens, Inventário, Combate, Cenários, Mundo, Planetas, Efeitos, Áudio, Bibliotecas e módulos.
+  - **Porcentagem à direita, com 1 casa decimal** (0,0% a 100,0%) **por fase de carregamento**. ⚠️ Interpretação: a porcentagem é da **fase atual** e a **barra** mostra o progresso **total**.
+- O carregamento real acontece **por baixo da barra**: carrega módulos, save, configurações e sprites (inventário, combate, mapa, cenários, personagens, bibliotecas etc.).
+- **Ao terminar:** no lugar da barra aparece um **retângulo preto semitransparente** com texto branco: "Clique para continuar" / "Aperte X para continuar".
+
+### 3.3 Ícones do canto superior direito (coluna de 3)
+1. **Versão:** abre a janelinha de **Detalhes da versão** (seção 3.5).
+2. **Configurações:** abre o menu de configurações (seção 3.4).
+3. **GitHub:** abre o repositório do jogo no navegador.
+
+### 3.4 Menu de Configurações
+- Deve ser **idêntico ao menu de configurações do HSR** até o autor criar outro layout.
+- Abre com **fade**. As partes translúcidas mostram um **blur da tela de loading**.
+- **Todas** as transições (abas, opções, janelinhas) são **rápidas e suaves**. Rolagem suave quando houver muitas opções (ex.: Gráfico).
+- **Janelinhas (dropdowns):** só abrem ao clicar no **botão do valor atual** da linha, aparecem embaixo dele, e **fecham ao clicar em outro lugar ou em outra opção**.
+- **5 abas:** Gráfico, Áudio, Notificações, Conta, Detalhes.
+
+**Gráfico**
+
+| Opção | Valores |
+|---|---|
+| Preset de gráfico | Baixo, Médio, Alto, Muito Alto, Ultra (vira "Personalizado" ao mudar uma opção individual) |
+| Resolução | Baixo, Médio, Alto, Muito Alto |
+| FPS | 30, 60, 90, 120 |
+| Partículas | Mínimo, Reduzidas, Baixas, Médias, Altas, Máxima |
+| Reflexos | Desligado, Baixo, Médio, Alto |
+| Qualidade de Reflexos | Baixo, Médio, Alto (apagada se Reflexos = Desligado) |
+| Qualidade de Ambiente | Baixo, Médio, Alto |
+| Qualidade de Efeitos Especiais | Baixo, Médio, Alto, Muito Alto |
+| Blur | Desligado, Baixo, Médio, Alto |
+| Nível de Blur | Reduzido, Normal, Alto (apagada se Blur = Desligado) |
+| Bloom | Desligado, Baixo, Médio, Alto |
+| Anti-Aliasing | FXAA, TAA |
+
+- ⚠️ No pedido original, **Reflexos** não tinha "Desligado", mas a Qualidade de Reflexos dependia dele estar desligado. O planejador ajustou: Reflexos ganhou "Desligado" e a Qualidade perdeu. **Confirmar com o autor.**
+
+**Áudio:** Volume Principal, Voz, Efeitos Sonoros e Música (sliders 0–100%); **Dublagem** (Inglês, Português, Japonês, Chinês; só guarda o valor, a dublagem será no fim do projeto); **Legendas** (Ligado/Desligado).
+
+**Notificações** (Ligado/Desligado cada): Mensagens de Personagens, Conclusão de Pesquisa, Eventos.
+
+**Conta** (só leitura): usuário, nick, **UID**, nível da conta, **ID** (do servidor, futuro), tempo de jogo.
+
+**Detalhes** (só leitura): versão do jogo, informações do dispositivo, data de início (criação da conta).
+
+- As configurações são salvas em arquivo (`Saves/configuracoes.json`, a pasta `Saves/` é nova).
+
+### 3.5 Detalhes da versão
+- Janelinha **menor, no centro**, com o **mesmo layout das configurações** (translúcida + blur), botão de **fechar na diagonal superior direita** e um **texto longo com barra de rolagem** sobre a atualização da versão.
+
+### 3.6 Outros
+- O jogo roda em **tela cheia**. ⚠️ Tecla para alternar/sair: em modo desenvolvedor, F11 alterna e ESC fecha.
 - Buffs de tempo real vindos do save **só começam a contar depois do fim da tela de loading**.
 
 ---
@@ -115,11 +185,11 @@ Abre e fecha com **ESC**. Também fecha **clicando fora** do painel.
 | Personagens | Onde se faz a **build** e a gestão de cada personagem |
 | Inventário | Abre o inventário (seção 6) |
 | Missões | Lista de missões |
-| Mapa | Mapa do mundo/área |
+| Mapa | Mapa do mundo/área, **igual ao do HSR**, com uma **pegada mais única** |
 | Salto | **Gacha** (seção 9) |
 | Guia | Escolhe-se um personagem e ele **recomenda**: artefatos, bons atributos por peça, armas, nível e **Fitas Holográficas** |
 | Loja | ⚠️ Não definida |
-| Conquistas | ⚠️ Não definida |
+| Conquistas | Terá **layout próprio** (o autor vai desenhar) |
 | Amigos | **Só visual por enquanto** (online fica para depois) |
 | Arquivo | **Índice do jogo** (bestiário etc.) |
 | Câmera | Tira **print da tela** |
@@ -167,7 +237,7 @@ Abre e fecha com **ESC**. Também fecha **clicando fora** do painel.
 | 8 | Missões | Chaves, documentos, lembranças, itens de história/mundo/eventos |
 | 9 | Itens de Utilidade | Ferramentas equipáveis e utilitários de exploração (bússola de tesouro, rede de captura etc.) |
 
-**Build por personagem:** 5 relíquias + 2 artefatos = **7 slots**, mais a **Fita Holográfica** e a **Arma**. ⚠️ Quantidade de slots de Arma ainda não definida.
+**Build por personagem:** 5 relíquias + 2 artefatos = **7 slots**, mais a **Fita Holográfica** e **slots de Arma** (ver seção 10: as Armas funcionam como "chips" invisíveis). ⚠️ Quantidade de slots de Arma ainda não definida.
 
 ### Aba Consumíveis
 - **Comida:** tudo que é **comestível**. Pode curar e/ou dar buff. Ex.: prato que dá +430% de Crit por 1 min 30.
@@ -213,7 +283,7 @@ Exemplos:
 ### Regra de timer ao acumular
 - Existe **um timer por buff**, que começa no primeiro uso.
 - Ao acumular um novo stack, **o timer não reinicia**. Todos os stacks expiram juntos.
-- ⚠️ Interpretação: um timer único, não um por stack.
+- ✅ Confirmado: um timer único, não um por stack.
 - Exceção: modo "sem acúmulo", que reinicia o timer.
 
 ### Duração e expiração
@@ -225,14 +295,14 @@ Exemplos:
 | Tempo real só de exploração | O relógio **pausa** durante o combate |
 | Tempo real de combate | O relógio **continua** durante o combate |
 | Buff nos dois contextos | Roda dentro e fora de combate |
-| Salvar/sair | O timer **não conta offline**. ⚠️ Interpretado como "congela e continua ao voltar" |
+| Salvar/sair | O timer **não conta offline**. ✅ Congela e continua de onde parou ao voltar |
 | Carregando o jogo | Timer congelado até o fim da tela de loading |
 
 ### Visual do buff na HUD
 - Pequeno **quadrado preto** logo **abaixo da barra de vida** do personagem.
 - **Símbolo branco** dentro, indicando qual buff é.
 - **Buff de tempo real:** a **borda branca** do quadrado vai diminuindo até sumir. *A borda é o timer.*
-- **Buff em turnos:** **número pequeno em um canto** com os turnos restantes. ⚠️ Interpretado: a borda fica cheia e fixa.
+- **Buff em turnos:** **número pequeno em um canto** com os turnos restantes. ✅ A borda fica cheia e fixa.
 - **Stacks:** um **segundo número em outro canto** do ícone (ex.: turnos no inferior direito, stacks no superior direito). Posição exata a definir ao desenhar.
 - Vale também para buffs aplicados **por personagens**, não só por itens.
 
@@ -241,7 +311,7 @@ Exemplos:
   `[...] o personagem efetua dano equivalente a 50% do ATQ de (nome) {+ X%}`
 - O `{+ X%}` **só aparece enquanto o buff está ativo**.
 - **Switch** nos detalhes: esquerda = **descrição normal**, direita = **descrição detalhada** (mesma descrição com mais detalhes: nomes de personagens e itens e seus buffs).
-- ⚠️ Interpretado (não confirmado): no modo detalhado, cada `{+X%}` mostra a origem, ex.: `{+20% (Guia dos Turistas)}`.
+- ✅ Confirmado: no modo detalhado, cada `{+X%}` mostra a origem, ex.: `{+20% (Guia dos Turistas)}`.
 
 ---
 
@@ -253,7 +323,7 @@ Exemplos:
   - quem tem turno: no **início do próprio turno**;
   - quem está **stunnado** (sem turno): no **início da rotação**.
 - **Feedback visual ao aplicar:** efeito animado sobre o personagem, estilo status do Pokémon (onda de `vvvvvv` que depois some), e **texto flutuante** acima da cabeça: `"(personagem) sofreu (punição)"`.
-  - O texto aparece com **fade in**, fica **1 segundo** e some com **fade out**. ⚠️ Não confirmado se o 1 s inclui os fades.
+  - O texto aparece com **fade in**, fica visível por **1,6 segundo** (para ficar legível, sem contar os fades) e some com **fade out**.
 - Não há ícone fixo na HUD. As punições ativas são vistas nos **Detalhes de combate** (aba "Punições").
 
 ---
@@ -264,7 +334,7 @@ Exemplos:
 - **Nefosfera:** moeda comum. **1 nefosfera = 1 salto.** Salto de 10 = 10 nefosferas.
 - **Poeira Estelar:** moeda premium. **160 poeiras = 1 nefosfera.** (Salto de 10 = 1.600 poeiras.)
 - **Poeira Estelar** pode ser ganha **jogando** (dailys, missões etc.).
-- ⚠️ Se **nefosferas** também podem ser ganhas jogando não foi definido.
+- **Nefosferas** só são obtidas de duas formas: **presentes da "empresa" (o autor)** via **Correio**, ou **missões de conexão** (como as missões lendárias do Genshin). Na história, o Desbravador poderá fazer **uma missão de conexão para cada personagem 6★ e 7★**.
 
 ### O que sai
 Personagens, **Fitas Holográficas** e **Armas**. Existem **banners específicos** para um personagem, uma Fita ou uma Arma em destaque.
@@ -300,7 +370,7 @@ Personagens, **Fitas Holográficas** e **Armas**. Existem **banners específicos
 | **5★** | Garantido a cada **100** saltos |
 | **Salto de 10** | Garante pelo menos um **4★** (ou melhor), seja personagem, Fita ou Arma |
 
-- ⚠️ A soma exata do soft pity (se o +0,10% é em pontos percentuais sobre a chance base de 0,3%) precisa ser confirmada antes de implementar.
+- ✅ Confirmado: a partir do salto 220, a chance do 7★ sobe **+0,10% por salto** (somado à chance base).
 
 ### 50/50 do 7★ (a "moeda")
 Quando sai um 7★, ele é o **destaque do banner** ou outro item do pool. Se **perder**, o próximo 7★ é o destaque **garantido**.
@@ -311,8 +381,8 @@ Quando sai um 7★, ele é o **destaque do banner** ou outro item do pool. Se **
 | Fita Holográfica | **75% / 25%** |
 | Arma | **50% / 50%** |
 
-- **Pity compartilhado:** os contadores são **compartilhados entre banners** (para ser justo). Fitas e Armas usam as **mesmas regras** de contador (220/300), cada uma com a sua taxa de "moeda".
-- ⚠️ Interpretação: **um único contador para personagens, Fitas e Armas**, cada banner só muda a taxa da moeda. Confirmar se é isso mesmo ou um contador por tipo.
+- **Pity compartilhado entre banners** (para ser justo). **Personagens e Armas usam um único contador**; cada banner só muda a taxa da moeda (65/35 e 50/50).
+- **Fitas Holográficas têm contador (pity) próprio e separado.** Banner de Fita: **75/25** de chance de ganhar o destaque, com as **mesmas regras** de pity (220/300, 6★ a cada 180, 5★ a cada 100, etc.). Todo o resto é igual aos outros banners.
 
 ### Reset dos contadores
 
@@ -320,13 +390,16 @@ Quando sai um 7★, ele é o **destaque do banner** ou outro item do pool. Se **
 |---|---|---|---|
 | **7★** | zera | **zera** | não zera |
 | **6★** | não zera | zera | **zera** |
-| **5★** | ⚠️ interpretado: só zera o do 5★ | | |
+| **5★** | não zera | não zera | **zera** (✅ confirmado: só zera o próprio contador) |
 
 ### Jackpot (sistema de upgrade surpresa)
 - Quando o jogador tem sorte, um 5★ pode virar 6★, ou um 6★ pode virar 7★.
 - Animação: **5→6★:** brilho **vermelho** com **partícula amarela** que gira em volta e o transforma em 6★. **6→7★:** brilho **dourado** que distorce e fica **branco**.
 - Assim o jogador percebe que ia tirar um 5★ (ou 6★) e tirou um melhor.
-- ⚠️ **Regras de chance e condições serão definidas depois.**
+- 💡 **Proposta do autor (em avaliação, não definitiva):** ao **perder o 50/50 duas vezes**, o próximo 7★ teria **75% de chance de ser um Jackpot**.
+  - ⚠️ Problema de lógica a resolver: como perder o 50/50 **garante** o destaque no próximo 7★, não dá para perder **duas vezes seguidas**. A regra precisaria contar derrotas **não consecutivas** (um contador de "azar" que persiste e zera ao ocorrer o Jackpot).
+  - ⚠️ O Jackpot é um upgrade de raridade (5→6 e 6→7). Falta definir o que ele significa quando o item **já é 7★** (o máximo).
+  - ⚠️ Regras finais de chance e condições serão definidas depois.
 
 ### Repetidos
 
@@ -351,17 +424,20 @@ Personagem da cena: **Astaroth**, deusa de **corpo enorme de gigante, com galáx
 3. Ela **joga a estrela no espaço**, onde ela **explode** (ou **implode**, no 7★/buraco negro).
 4. A explosão vira **milhares de cartas** (nas cores da raridade, em 5★, 6★ e 7★), que **saem voando** e **passam pela tela** em movimento de **bumerangue**.
 5. Vem a **tela de apresentação**, onde as cartas obtidas no salto são mostradas **uma a uma**.
-- ⚠️ Botão de **pular** animação: não definido.
+- Haverá **botão de pular** a animação.
 
 ---
 
 ## 10. Equipe e personagens
 
-- **Equipe:** o time tem **4 slots**. A HUD de combate também tem **4 cards**. ⚠️ Reservas fora do combate: não definidas.
+- **Equipe:** o time tem **4 slots**. A HUD de combate também tem **4 cards**. **Não há reservas** fora do combate.
 - **Personagens (menu):** onde se faz **build** (relíquias, artefatos, Fita, Arma), nível, rastros e ascensão. Layout definido no conceito abaixo.
 - **Nível do personagem:** vai até **120**.
 - **Ascensão:** a cada **20 níveis**. O personagem sobe 20 níveis por ascensão e precisa de um **ND mínimo** para subir mais 20.
 - **Mimesis:** 12 por personagem, desbloqueadas com Aurora Destinada.
+- **HP dos combatentes persiste entre combates.** (O vigor dos aliados volta cheio ao fim do combate.)
+- **Armas:** o slot de Arma serve para **equipar armas em um personagem**. As armas **não ficam visíveis** no personagem por enquanto: os atributos delas **melhoram a arma comum** que o personagem já usa. Podem virar **"chips"**, o que explica não aparecerem. A **troca de armas** é feita na página **Armas** da tela de Personagem.
+- **Tela de Personagem (plano de mudanças):** segue o modelo do conceito abaixo, com alterações: o **personagem fica parado dentro da figura à esquerda**, e **ao trocar de opção do menu lateral o personagem muda de pose e a figura gira**, como nas animações do ZZZ. O menu lateral terá **todas as funções**: Detalhes, Armas, Relíquias, Mimesis, Fitas Holográficas etc.
 
 ### Tela de Personagem (conceito de UI, **rascunho com erros**)
 
@@ -392,7 +468,7 @@ Cabeçalho: ícone de estrela, **"EXPRESSO ASTRAL"** (sobretítulo), título **"
 
 - Link **"Detalhes >"** abaixo da lista (abre mais atributos, ex.: % de quebra, % de dano). ⚠️ Conteúdo a definir.
 - **Retrato do personagem** (quadro "Foto do personagem / Imagem a inserir") e botão **"Ascender"**.
-- ⚠️ "Armas" e "Artefatos" faltam no menu lateral: **será corrigido pelo autor**.
+- ⚠️ "Armas" faltava no menu lateral (agora confirmada como página). Onde ficam os **Artefatos** ainda precisa ser confirmado (provavelmente junto de Relíquias).
 - ⚠️ "Nível 60 / 70" está errado (o autor vai corrigir).
 - Sobre **Caminho** e **Função** (aba Especialidades): **decidir depois**.
 
@@ -406,6 +482,8 @@ Cabeçalho: ícone de estrela, **"EXPRESSO ASTRAL"** (sobretítulo), título **"
 ## 11. Detalhes de combate
 
 Substitui o antigo "Detalhes de personagens". Mostra informações de aliados, inimigos, buffs e punições.
+
+> ⚠️ **O autor vai refazer a UI desta tela.** O wireframe abaixo é provisório.
 
 Layout (wireframe):
 - **Coluna esquerda:** um slot **por entidade presente no round** (ex.: 4 aliados + 4 inimigos = 8 slots). **Inimigos iguais dividem um único slot.** Clicar seleciona.
@@ -426,11 +504,15 @@ Layout (wireframe):
 | Janela de personagens (time) | Inferior esquerdo, **4 cards** |
 | Botão Detalhes de combate | Pequeno, acima do time |
 | Botão Inventário (versão reduzida) | Pequeno, acima do time |
-| Pontos de ação | Triângulos no centro inferior (no wireframe, 7 alternando ▲▼) |
+| Pontos de perícia (ação) | **6 triângulos** no centro inferior, alternando ▲▼ (o wireframe tinha 7, mas agora o time é de 4 e o limite é 6) |
 | Ataque base | Botão circular **grande**, canto inferior direito |
 | Especialidade | Botão circular **menor**, acima do ataque base |
 
-⚠️ Quantidade máxima de pontos de ação e o funcionamento de ganho/gasto ainda não foram definidos.
+**Pontos de perícia (pontos de ação):**
+- **Limite: 6.**
+- A **Especialidade** (a perícia daqui) **gasta 1 ponto**.
+- O **ataque base (comum)** **recupera 1 ponto**.
+- ⚠️ Quantidade de pontos no início do combate ainda não definida.
 
 ---
 
@@ -440,6 +522,7 @@ Layout (wireframe):
 - **Rotação:** uma volta completa na janela de ações (ordem de turnos).
 - **Meia rotação:** `ceil(entidades_vivas / 2)` turnos (4 → 2, 9 → 5).
 - **Ciclo:** 1 rotação + meia rotação.
+- **Ordem de ação:** definida pela **SPD** de cada personagem.
 - O número de entidades é **o dos vivos no momento da quebra** e **não muda depois** se alguém morrer.
 
 ### 13.2 Elementos
@@ -467,7 +550,7 @@ dano_total = dano_fixo + (% da build × dano_fixo)
 | Elemento **na fraqueza** | 100% do dano total | 75% do dano total |
 | Vigor **quebrado** (em 0) | — (sem barra) | 100% do dano total |
 
-- ⚠️ A linha "fora da fraqueza = 50/50" é a interpretação mais coerente com as respostas do autor. Confirmar.
+- ✅ Confirmado: fora da fraqueza = 50/50.
 - Exemplo (fora da fraqueza): 1200 HP, 1500 vigor, 2000 de dano → vigor 500, HP 200.
 - Um **suporte especializado em quebra** pode somar uma % extra ao dano recebido por alvos quebrados.
 - **Bônus de dano** (por % de ATQ do personagem + build) vale **sempre**, com ou sem vigor.
@@ -491,7 +574,7 @@ dano_total = dano_fixo + (% da build × dano_fixo)
 | Inimigo | Perde o turno por **1 ciclo** (1,5 rotação) | **100%**, ou **50%** com habilidade de suporte |
 
 - O vigor de aliados **volta cheio ao fim do combate**.
-- Quem está stunnado perde o turno. ⚠️ Comportamento visual na barra de ordem a definir.
+- Quem está stunnado perde o turno. Na **barra de ordem de turnos**, o **cartão do personagem stunnado fica mais apagado**.
 
 ---
 
@@ -555,42 +638,39 @@ VESPERA/
 
 ## 17. Pontos em aberto / não confirmados
 
+**Deixados para depois (decisão do autor)**
+- Gráficos/configurações gráficas, **nomes** (Gemini), **lore** e **multiplayer/online**.
+- Caminho e Função (aba Especialidades), conteúdo do link "Detalhes >".
+
 **Design**
-- Nome do jogo, lore, personagens e inimigos.
-- Opções do menu de pausa que ainda não têm função: **Loja**, **Conquistas**, **Mapa** (detalhes).
-- Quantidade e regras dos **pontos de ação**.
-- Detalhes das configurações gráficas.
-- Slots de entidades nos Detalhes de combate na faixa inferior (proposta).
-- Efeito dos stuns na barra de ordem de turnos (visual).
-- **Persistência do HP dos aliados entre combates** (não confirmada).
+- Pontos de perícia: quantidade **inicial** no começo do combate.
+- Loja do menu de pausa (função).
+- Layout da aba de **dailys**.
+- Slots de Arma: **quantos** por personagem.
+- Onde equipar **Artefatos** na tela de Personagem.
+- **Tela de Personagem:** esperar o conceito corrigido do autor (ver seção 10).
+- **Detalhes de combate:** o autor vai refazer a UI (seção 11).
+- **Jackpot:** regras finais (ver seção 9: contagem de derrotas do 50/50 e o que acontece em itens já 7★).
 - Sistema de **rastros**, EXP e materiais em detalhe.
-- **Slots de Arma** por personagem e o que as Armas fazem exatamente.
-- Reservas fora do combate (equipe tem só 4 slots).
-- Aba de **dailys** (layout) e tela de **Personagens** (layout).
-- **Jackpot:** chance, condições e regras.
-- Botão de **pular** a animação do Salto.
-- Se **nefosferas** são ganhas jogando, além da Poeira Estelar.
-- Ordem de ação dentro de uma rotação (velocidade/barra de ação).
+- Tecla/forma de sair da **tela cheia** fora do modo desenvolvedor e arquivo da logo da empresa (splash).
+- **Segunda tela de loading** (pós "Clique para continuar"): design "exatamente como o HSR" ainda não especificado.
+- Confirmar o ajuste de **Reflexos / Qualidade de Reflexos** (seção 3.4) e se a porcentagem da barra é por fase.
+- Cores exatas da barra de loading (pedido: "mesmas do HSR"): ajustar com referência visual.
 
-- **Tela de Personagem:** o conceito atual tem erros (ver seção 10). Esperar a versão corrigida do autor.
-- **Caminho** e **Função** (aba Especialidades): decidir depois.
-- Conteúdo do link **"Detalhes >"** dos atributos.
-
-**Interpretações a validar**
-- Um timer único por buff acumulado.
-- Timer offline "congela" (não é perdido).
-- Borda cheia/fixa em buffs por turnos.
-- Origem do bônus no modo detalhado (`{+20% (Guia dos Turistas)}`).
-- Tempo do texto flutuante inclui ou não os fades.
-- Divisão 50/50 para golpes fora da fraqueza.
-- Soft pity: a soma de +0,10% por salto.
-- Um único contador de pity para personagens, Fitas e Armas.
-- Reset do contador ao sair 5★.
+**Confirmado nesta versão (v0.3)**
+- Um timer único por buff acumulado; timer congela ao sair do jogo.
+- Buff em turnos: borda cheia e fixa. Modo detalhado mostra a origem do bônus.
+- Texto flutuante de punição: 1,6 s.
+- Fora da fraqueza = 50/50. Soft pity +0,10% por salto desde o 220.
+- Pity: Personagens + Armas num contador; Fitas em contador próprio (75/25).
+- Reset: sair 5★ zera só o contador do 5★.
 
 ---
 
 ## 18. Changelog
 
 - **v0.0 (design):** README criado com o design acumulado. Nenhum código escrito.
+- **v0.4 (design):** loading detalhado (fluxo splash → loading → continuar → transição), conceito do trem **Astra Transit**, menu de configurações (5 abas e todas as opções) e janela de detalhes da versão. Prompt para o ChatGPT criado (`PROMPT_tela_de_loading.md`).
+- **v0.3 (design):** adicionado o fluxo de trabalho entre IAs (Claude planeja, ChatGPT codifica, Gemini nomeia), tela cheia e splash transparente com a logo da empresa, pontos de perícia (limite 6), ordem por SPD, HP persistente, regras de Armas (slots/chips), Fitas com pity próprio, nefosferas (correio e missões de conexão), proposta de Jackpot e plano de mudanças da tela de Personagem.
 - **v0.2 (design):** nome do jogo **VESPERA: Astrum Express**, estrutura de pastas real do repositório, sprites existentes do menu e rascunho da **tela de Personagem** (marcado como errado/provisório). `main.py` na raiz; `.py` das pastas vazios.
 - **v0.1 (design):** adicionados menu de pausa (conceito do autor), perfil, ND, equipe de 4, inventário de 9 abas (Fitas Holográficas), moedas (Nefosfera e Poeira Estelar), Salto completo (raridades, taxas, pity, jackpot, repetidos, animação da Astaroth) e glossário. Nenhum código escrito.
