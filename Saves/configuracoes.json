@@ -1,0 +1,23 @@
+{
+    "preset_grafico": "Alto",
+    "resolucao": "Alto",
+    "fps": 60,
+    "particulas": "Médias",
+    "reflexos": "Médio",
+    "qualidade_reflexos": "Médio",
+    "qualidade_ambiente": "Médio",
+    "qualidade_efeitos": "Alto",
+    "blur": "Médio",
+    "nivel_blur": "Normal",
+    "bloom": "Médio",
+    "anti_aliasing": "TAA",
+    "volume_principal": 100,
+    "volume_voz": 100,
+    "volume_efeitos": 100,
+    "volume_musica": 80,
+    "dublagem": "Português",
+    "legendas": "Ligado",
+    "notificacao_mensagens": "Ligado",
+    "notificacao_pesquisa": "Ligado",
+    "notificacao_eventos": "Ligado"
+}
