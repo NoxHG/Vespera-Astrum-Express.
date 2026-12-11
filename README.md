@@ -83,7 +83,7 @@ Antes do combate, deve existir o menu inicial/loading e a exploração.
 1. **Splash:** janela **transparente e sem bordas** com a **logo/foto da empresa** do autor (fade in, exibe, fade out; clique pula).
    - ⚠️ Janela transparente em Pygame exige truque do SO (Windows: `ctypes` + chave de cor). Plano B: janela sem borda com fundo escuro.
 2. O jogo abre em **tela cheia** na **tela de loading**.
-3. Quando tudo carrega: aparece **"Clique para continuar"** (ou **"Aperte X para continuar"** se houver controle conectado).
+3. Quando tudo carrega: aparece **"Clique para continuar"** (acionado exclusivamente pelo clique esquerdo do mouse na área da tela de loading fora dos ícones superiores).
 4. **Animação de transição** (placeholder) → **segunda tela de loading** "exatamente como no HSR". ⚠️ Design da segunda tela **ainda não definido** (só um stub por enquanto).
 
 ### 3.2 Visual da tela de loading
@@ -94,7 +94,7 @@ Antes do combate, deve existir o menu inicial/loading e a exploração.
   - **Texto à esquerda, acima da barra:** fase atual (ex.: "Carregando personagens"). Fases possíveis: Save, Configurações, Sprites, Interface, Personagens, Inventário, Combate, Cenários, Mundo, Planetas, Efeitos, Áudio, Bibliotecas e módulos.
   - **Porcentagem à direita, com 1 casa decimal** (0,0% a 100,0%) **por fase de carregamento**. ⚠️ Interpretação: a porcentagem é da **fase atual** e a **barra** mostra o progresso **total**.
 - O carregamento real acontece **por baixo da barra**: carrega módulos, save, configurações e sprites (inventário, combate, mapa, cenários, personagens, bibliotecas etc.).
-- **Ao terminar:** no lugar da barra aparece um **retângulo preto semitransparente** com texto branco: "Clique para continuar" / "Aperte X para continuar".
+- **Ao terminar:** no lugar da barra aparece um **retângulo preto semitransparente** com texto branco: "Clique para continuar".
 
 ### 3.3 Ícones do canto superior direito (coluna de 3)
 1. **Versão:** abre a janelinha de **Detalhes da versão** (seção 3.5).
@@ -104,8 +104,8 @@ Antes do combate, deve existir o menu inicial/loading e a exploração.
 ### 3.4 Menu de Configurações
 - Deve ser **idêntico ao menu de configurações do HSR** até o autor criar outro layout.
 - Abre com **fade**. As partes translúcidas mostram um **blur da tela de loading**.
-- **Todas** as transições (abas, opções, janelinhas) são **rápidas e suaves**. Rolagem suave quando houver muitas opções (ex.: Gráfico).
-- **Janelinhas (dropdowns):** só abrem ao clicar no **botão do valor atual** da linha, aparecem embaixo dele, e **fecham ao clicar em outro lugar ou em outra opção**.
+- **Todas** as transições (abas, opções, janelinhas) são **rápidas e suaves**, incluindo a transição vertical ao trocar de abas e a abertura/fechamento dos menus suspensos. Rolagem suave quando houver muitas opções (ex.: Gráfico).
+- **Janelinhas (dropdowns):** só abrem ao clicar no **botão do valor atual** da linha nas abas editáveis, aparecem embaixo dele (ou acima caso cheguem ao limite inferior) e **fecham ao clicar em outro lugar ou em outra opção**.
 - **5 abas:** Gráfico, Áudio, Notificações, Conta, Detalhes.
 
 **Gráfico**
@@ -131,9 +131,9 @@ Antes do combate, deve existir o menu inicial/loading e a exploração.
 
 **Notificações** (Ligado/Desligado cada): Mensagens de Personagens, Conclusão de Pesquisa, Eventos.
 
-**Conta** (só leitura): usuário, nick, **UID**, nível da conta, **ID** (do servidor, futuro), tempo de jogo.
+**Conta** (só leitura, sem dropdowns): usuário, nick, **UID**, nível da conta, **ID** (do servidor, futuro), tempo de jogo.
 
-**Detalhes** (só leitura): versão do jogo, informações do dispositivo, data de início (criação da conta).
+**Detalhes** (só leitura, sem dropdowns): versão do jogo, informações do dispositivo, data de início (criação da conta).
 
 - As configurações são salvas em arquivo (`Saves/configuracoes.json`, a pasta `Saves/` é nova).
 
@@ -669,6 +669,10 @@ VESPERA/
 
 ## 18. Changelog
 
+- **v0.4.1 (UI / Loading e Configurações):**
+  - Restrito o acionamento de **"Clique para continuar"** na tela de loading apenas ao clique esquerdo do mouse (removendo disparos por teclas ou botões de controle).
+  - Corrigida a navegação e o bloqueio de interações editáveis nas abas **Conta** e **Detalhes** da tela de configurações, com proteção contra falhas na coleta de informações do sistema.
+  - Adicionada animação de transição vertical nas linhas das abas **Conta** e **Detalhes** e animação suave de fechamento nos menus suspensos (dropdowns).
 - **v0.0 (design):** README criado com o design acumulado. Nenhum código escrito.
 - **v0.4 (design):** loading detalhado (fluxo splash → loading → continuar → transição), conceito do trem **Astra Transit**, menu de configurações (5 abas e todas as opções) e janela de detalhes da versão. Prompt para o ChatGPT criado (`PROMPT_tela_de_loading.md`).
 - **v0.3 (design):** adicionado o fluxo de trabalho entre IAs (Claude planeja, ChatGPT codifica, Gemini nomeia), tela cheia e splash transparente com a logo da empresa, pontos de perícia (limite 6), ordem por SPD, HP persistente, regras de Armas (slots/chips), Fitas com pity próprio, nefosferas (correio e missões de conexão), proposta de Jackpot e plano de mudanças da tela de Personagem.

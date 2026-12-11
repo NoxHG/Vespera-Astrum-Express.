@@ -971,6 +971,7 @@ class TelaLoading:
                 self._tratar_conexao_controle(evento)
                 continue
 
+            # Apenas o clique esquerdo do mouse aciona os ícones ou o continuar.
             if evento.type == pygame.MOUSEBUTTONDOWN:
                 if evento.button == 1:
                     for nome, retangulo in self.icones.items():
@@ -980,20 +981,6 @@ class TelaLoading:
                     else:
                         if self.concluido:
                             self._continuar()
-
-            elif evento.type == pygame.KEYDOWN:
-                if self.concluido:
-                    # Com controle conectado, o botão X é a indicação
-                    # principal. Teclado continua aceito como alternativa.
-                    if not self.controle_conectado:
-                        self._continuar()
-
-            elif evento.type == pygame.JOYBUTTONDOWN:
-                if self.concluido:
-                    botao_x = self._botao_x_atual()
-
-                    if evento.button == botao_x:
-                        self._continuar()
 
     # --------------------------------------------------------
     # Atualização
@@ -1299,10 +1286,7 @@ class TelaLoading:
             int(CREME[2] * pulsacao)
         )
 
-        if self.controle_conectado:
-            texto = "Aperte X para continuar"
-        else:
-            texto = "Clique para continuar"
+        texto = "Clique para continuar"
 
         desenhar_texto(
             superficie,
